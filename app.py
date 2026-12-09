@@ -612,6 +612,11 @@ class SqlRefused(Exception):
     pass
 
 
+def allow_all(*_args):
+    """Used instead of set_authorizer(None), which Python 3.10 (PythonAnywhere) does not support."""
+    return SQLITE_OK
+
+
 def make_authorizer(role, found):
     def auth(op, a1, a2, _dbname, _trigger):
         if op in NEVER_OPS:
@@ -688,9 +693,9 @@ def run_sql(sql, role):
         cols = [d[0] for d in cur.description] if cur.description else []
         rows = cur.fetchmany(SQL_ROW_LIMIT + 1) if cols else []
         changed = con.total_changes if kind != "read" else 0
-        con.set_authorizer(None); con.execute("COMMIT")
+        con.set_authorizer(allow_all); con.execute("COMMIT")
     except sqlite3.Error as e:
-        con.set_authorizer(None); con.execute("ROLLBACK")
+        con.set_authorizer(allow_all); con.execute("ROLLBACK")
         if "interrupted" in str(e):
             raise SqlRefused(f"The query took longer than {SQL_TIME_LIMIT} seconds and was stopped.")
         raise
