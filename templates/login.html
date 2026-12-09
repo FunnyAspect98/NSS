@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Log in · NSS Volunteers{% endblock %}
+{% block body %}
+<div class="card login">
+  <h1>NSS Volunteers</h1>
+  <p class="sub">This database holds students' personal details. Authorised NSS staff only.</p>
+  {% if no_users %}<p class="note">No accounts exist yet. Set the <code>NSS_ADMIN_PASSWORD</code> environment variable on the server and restart the app, then log in as <b>admin</b>.</p>{% endif %}
+  <form method="post" class="stack">
+    <label>Username <input name="username" autofocus required autocomplete="username"></label>
+    <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+    <button class="btn">Log in</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Activity log · NSS Volunteers{% endblock %}
+{% block body %}
+<h1>Activity log</h1>
+<p class="sub">Who changed what, and every SQL query run. Latest 500 entries. Times are UTC.</p>
+<form class="toolbar" method="get">
+  <label>User <select name="user" onchange="this.form.submit()"><option value="">Everyone</option>
+    {% for n in names %}<option {{ 'selected' if n == who }}>{{ n }}</option>{% endfor %}</select></label>
+</form>
+<div class="table-wrap"><table>
+  <thead><tr><th>When</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td style="white-space:nowrap">{{ r.at }}</td><td>{{ r.username }}</td>
+      <td><span class="tag {{ 'bad' if r.action in ('sql write','sql ddl','remove student','restore') }}">{{ r.action }}</span></td>
+      <td><code style="white-space:pre-wrap;font-size:.82rem">{{ r.detail or '' }}</code></td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Nothing yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

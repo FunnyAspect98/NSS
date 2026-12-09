@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Proforma IV · {{ year_label }}</title>
+<style>
+  @page { size: A4 landscape; margin: 9mm 8mm; }
+  body { font: bold 10.5px/1.3 "Times New Roman", Times, serif; color: #000; margin: 0; }
+  .bar { position: sticky; top: 0; background: #1f4e8c; color: #fff; padding: 8px 14px; font: 14px system-ui, sans-serif; display: flex; gap: 12px; align-items: center; }
+  .bar button { font: inherit; padding: 4px 12px; cursor: pointer; }
+  .page { padding: 14px 18px; page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .head { display: grid; grid-template-columns: 1fr 260px; font-size: 12px; }
+  .head div { padding: 1px 0; }
+  .title { text-align: center; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  th, td { border: 1px solid #000; padding: 2px 4px; text-align: left; }
+  th { text-align: center; font-size: 9.5px; }
+  th:first-child { text-decoration: underline; }
+  td.c { text-align: center; }
+  td.nw { white-space: nowrap; }
+  .foot { display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; margin-top: 34px; font-size: 12px; }
+  @media print { .bar { display: none; } .page { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar"><span>Proforma IV · {{ year_label }} · {{ blocks|length }} class{{ 'es' if blocks|length != 1 }}</span>
+  <button onclick="window.print()">Print / Save as PDF</button>
+  <span style="opacity:.8">Choose “Landscape” if your browser asks.</span></div>
+{% for cls, rows in blocks.items() %}{% set c = counts[cls] %}
+<section class="page">
+  <div class="head">
+    <div class="title">PROFORMA -IV</div><div>College File No:- {{ ys.college_file_no }}</div>
+    <div>NSS ENROLLMENT LIST OF COLLEGE NSS UNIT</div><div></div>
+    <div>Name of the College :- {{ ys.college_name }}</div><div>Year {{ year_label }}</div>
+    <div>No of Students Enrolled in This Class :- S.C:- {{ '%02d'|format(c.sc) }} /S.T:- {{ '%02d'|format(c.st) }} /OBC:- {{ '%02d'|format(c.obc) }} /Min:- {{ '%02d'|format(c.min) }} /Gen:- {{ '%02d'|format(c.gen) }} /TOTAL:- {{ '%02d'|format(c.total) }}</div>
+    <div>Class:- {{ cls }}</div>
+    <div>Enrollment List was displayed on Notice Board on:- {{ notice }}</div><div></div>
+  </div>
+  <table>
+    <thead><tr><th>Sr.No</th><th>VEC No</th><th>M/F</th><th>CASTE</th><th>Name of the Student: SURNAME + FIRST NAME + FATHER'S NAME + MOTHER'S NAME</th>
+      <th>Date of Birth DD/MM/YY</th><th>Mobile No</th><th>Email Address</th><th>B.G</th><th>Registered on MY BHARAT (Yes / No)</th><th>Y.O.J NSS</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr><td class="c">{{ r.sr_no }}</td><td class="nw">{{ r.vec_no }}</td><td class="c">{{ r.m_f }}</td><td>{{ r.caste }}</td><td>{{ r.name }}</td>
+        <td class="nw">{{ r.date_of_birth or '' }}</td><td class="nw">{{ r.mobile or '' }}</td><td>{{ r.email or '' }}</td><td class="c">{{ r.blood_group or '' }}</td>
+        <td class="c">{{ r.my_bharat or '' }}</td><td class="c nw">{{ r.yoj }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <div class="foot">
+    <div>{{ ys.principal }}<br>PRINCIPAL</div>
+    <div><br>SEAL OF COLLEGE</div>
+    <div>{{ ys.programme_officer }}<br>NSS PROGRAMME OFFICER</div>
+  </div>
+</section>
+{% endfor %}
+</body>
+</html>

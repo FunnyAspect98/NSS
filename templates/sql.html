@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}SQL · NSS Volunteers{% endblock %}
+{% block body %}
+<h1>SQL console</h1>
+<p class="sub">
+  You are <b>{{ user.role }}</b>.
+  {% if user.role == 'viewer' %}You can run SELECT queries.{% elif user.role == 'editor' %}You can run SELECT, INSERT, UPDATE and DELETE. A backup is taken before every change.{% else %}You can also create, alter and drop tables and views. A backup is taken before every change.{% endif %}
+  Every query is logged with your name.
+</p>
+
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:1.25rem;align-items:start">
+<div>
+  <form method="post" id="q">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <textarea name="sql" id="sql" spellcheck="false" placeholder="SELECT * FROM v_students WHERE academic_year = '{{ year }}' LIMIT 20;">{{ sql }}</textarea>
+    <div class="actions" style="margin-top:.6rem">
+      <button class="btn" name="action" value="run">Run <span class="muted" style="color:#cfe0f5;font-weight:400">Ctrl+Enter</span></button>
+      <button class="btn ghost" name="action" value="csv">Download result as CSV</button>
+      <span style="flex:1"></span>
+      <input name="title" placeholder="Title to save this query" style="min-width:220px">
+      <button class="btn ghost" name="action" value="save">Save for everyone</button>
+    </div>
+  </form>
+
+  {% if result %}
+    {% if result.error %}
+      <div class="flash error" style="margin-top:1rem">{{ result.error }}</div>
+    {% elif result.kind != 'read' %}
+      <div class="flash ok" style="margin-top:1rem">Done: {{ result.changed }} row(s) changed. A backup was saved first.</div>
+    {% else %}
+      <p class="muted" style="margin:1rem 0 .4rem">{{ result.rows|length }} row(s){% if result.truncated %}, only the first {{ limit }} shown (use “Download result as CSV” or add LIMIT/WHERE){% endif %}.</p>
+      {% if result.cols %}
+      <div class="table-wrap" style="max-height:60vh;overflow:auto"><table class="sqlres">
+        <thead><tr>{% for c in result.cols %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for r in result.rows %}<tr>{% for v in r %}<td>{{ '' if v is none else v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table></div>
+      {% endif %}
+    {% endif %}
+  {% endif %}
+</div>
+
+<aside>
+  <div class="card" style="padding:.8rem 1rem">
+    <h2 style="margin:0 0 .5rem">Saved queries</h2>
+    {% for q in saved %}
+      <div class="saved">
+        <a href="{{ url_for('sql_console', saved=q.id) }}" title="{{ q.sql }}">{{ q.title }}</a>
+        {% if q.created_by == user.username or user.role == 'admin' %}
+        <form method="post" onsubmit="return confirm('Remove this saved query?')">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ q.id }}">
+          <button class="x" name="action" value="delete_saved" title="Remove">×</button></form>
+        {% endif %}
+      </div>
+    {% else %}<p class="muted">None yet.</p>{% endfor %}
+  </div>
+  <div class="card" style="padding:.8rem 1rem;margin-top:1rem">
+    <h2 style="margin:0 0 .5rem">Tables &amp; views</h2>
+    <p class="muted" style="font-size:.8rem;margin:0 0 .5rem">Click a name to insert it. Views (v_…) are worked out automatically.</p>
+    {% for t in schema %}
+      <details><summary><a href="#" class="ins" data-text="{{ t.name }}">{{ t.name }}</a> <span class="muted" style="font-size:.75rem">{{ t.type }}</span></summary>
+        <div class="cols">{% for c in t.cols %}<a href="#" class="ins" data-text="{{ c }}">{{ c }}</a>{% endfor %}</div></details>
+    {% endfor %}
+  </div>
+</aside>
+</div>
+
+<style>
+  textarea#sql { width: 100%; min-height: 190px; font: 14px/1.5 ui-monospace, Consolas, monospace; padding: .7rem .8rem;
+                 border: 1px solid #c9d1db; border-radius: 8px; resize: vertical; tab-size: 2; }
+  .sqlres td { white-space: nowrap; font-size: .88rem; }
+  .saved { display: flex; justify-content: space-between; gap: .5rem; padding: .2rem 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+  .saved form { margin: 0; } .saved .x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 1rem; }
+  details { padding: .15rem 0; font-size: .9rem; } summary { cursor: pointer; }
+  details .cols { display: flex; flex-wrap: wrap; gap: .2rem .6rem; padding: .3rem 0 .4rem 1rem; font-size: .8rem; }
+  @media (max-width: 900px) { main > div[style] { grid-template-columns: 1fr !important; } }
+</style>
+<script>
+  const ta = document.getElementById('sql');
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault();
+      const b = document.createElement('input'); b.type = 'hidden'; b.name = 'action'; b.value = 'run';
+      ta.form.appendChild(b); ta.form.submit(); }
+    if (e.key === 'Tab') { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); }
+  });
+  document.querySelectorAll('a.ins').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); ta.focus(); ta.setRangeText(a.dataset.text, ta.selectionStart, ta.selectionEnd, 'end'); }));
+</script>
+{% endblock %}

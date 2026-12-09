@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Overview · {{ year }}</h1>
+<p class="sub">Live from the database. Print or download the forms below.</p>
+
+<div class="grid">
+  <div class="card stat"><div class="n">{{ tot.total }}</div><div class="l">volunteers</div></div>
+  <div class="card stat"><div class="n">{{ tot.m_total }}</div><div class="l">male</div></div>
+  <div class="card stat"><div class="n">{{ tot.f_total }}</div><div class="l">female</div></div>
+  <div class="card stat"><div class="n">{{ problems|length }}</div><div class="l">records to fix</div></div>
+  <div class="card stat"><div class="n">{{ missing_bg }}</div><div class="l">missing blood group</div></div>
+</div>
+
+<h2>Forms</h2>
+<div class="actions">
+  <a class="btn" href="{{ url_for('print_p3') }}" target="_blank">Print Proforma III</a>
+  <a class="btn" href="{{ url_for('print_p4') }}" target="_blank">Print Proforma IV (all classes)</a>
+  <a class="btn ghost" href="{{ url_for('download_excel') }}">Download Excel workbook</a>
+  <a class="btn ghost" href="{{ url_for('download_csv') }}">Download CSV</a>
+</div>
+<p class="muted">The print pages open in a new tab. Use your browser's Print and choose “Save as PDF” to make the file you submit.</p>
+
+<h2>Proforma III counts</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Class</th><th class="num">SC</th><th class="num">ST</th><th class="num">OBC</th><th class="num">Minority</th><th class="num">General</th><th class="num">Male</th><th class="num">Female</th><th class="num">Total</th><th></th></tr></thead>
+  <tbody>
+  {% for r in p3 %}
+    <tr><td><a href="{{ url_for('students', **{'class': r['class']}) }}">{{ r['class'] }}</a></td>
+      <td class="num">{{ r.sc }}</td><td class="num">{{ r.st }}</td><td class="num">{{ r.obc }}</td><td class="num">{{ r.min }}</td><td class="num">{{ r.gen }}</td>
+      <td class="num">{{ r.m_total }}</td><td class="num">{{ r.f_total }}</td><td class="num"><b>{{ r.total }}</b></td>
+      <td><a href="{{ url_for('print_p4', **{'class': r['class']}) }}" target="_blank">Proforma IV</a></td></tr>
+  {% endfor %}
+  <tr class="total"><td>Total</td><td class="num">{{ tot.sc }}</td><td class="num">{{ tot.st }}</td><td class="num">{{ tot.obc }}</td><td class="num">{{ tot.min }}</td><td class="num">{{ tot.gen }}</td><td class="num">{{ tot.m_total }}</td><td class="num">{{ tot.f_total }}</td><td class="num">{{ tot.total }}</td><td></td></tr>
+  </tbody>
+</table></div>
+{% if tot.total %}<p class="muted">Share of total: SC {{ '%.1f'|format(100*tot.sc/tot.total) }}%, ST {{ '%.1f'|format(100*tot.st/tot.total) }}% (the form asks for 11.8% SC and 9.4% ST).</p>{% endif %}
+
+<h2>Records to fix before submitting</h2>
+{% if problems %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Class</th><th>Name</th><th>Problem</th><th></th></tr></thead>
+  <tbody>{% for p in problems %}
+    <tr><td>{{ p['class'] }}</td><td>{{ p.name }}</td><td><span class="tag bad">{{ p.remarks }}</span></td>
+    <td><a href="{{ url_for('student_edit', sid=p.id) if p.id else '#' }}">Fix</a></td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% else %}<p class="muted">Nothing to fix.</p>{% endif %}
+{% endblock %}

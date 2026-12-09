@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Categories</h1>
+<p class="sub">How each category written in the volunteer list is counted on the forms.</p>
+{% if unmapped %}<p class="flash error">Not mapped yet: {% for u in unmapped %}“{{ u.source_category }}” {% endfor %}— add them below, or those students show as CHECK.</p>{% endif %}
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="table-wrap"><table>
+    <thead><tr><th>In the list</th><th>Counted as</th><th class="num">Students</th><th>Note</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td>{{ r.source }}</td>
+        <td><select name="caste__{{ r.source }}">{% for c in castes %}<option {{ 'selected' if c == r.caste }}>{{ c }}</option>{% endfor %}</select></td>
+        <td class="num">{{ r.used }}</td><td class="muted">{{ r.note or '' }}</td></tr>
+    {% endfor %}
+      <tr><td><input name="new_source" placeholder="Add a category, e.g. VJ-A"></td>
+        <td><select name="new_caste"><option value="">—</option>{% for c in castes %}<option>{{ c }}</option>{% endfor %}</select></td>
+        <td></td><td><input name="new_note" placeholder="Note (optional)"></td></tr>
+    </tbody>
+  </table></div>
+  <div class="actions" style="margin-top:1rem">{% if can('editor') %}<button class="btn">Save</button>{% else %}<span class="muted">Viewers can't change these.</span>{% endif %}</div>
+</form>
+{% endblock %}

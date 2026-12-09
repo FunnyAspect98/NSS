@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}NSS Volunteers{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if user %}
+<header class="top"><div class="wrap">
+  <a class="brand" href="{{ url_for('dashboard') }}">NSS Volunteers</a>
+  <nav>
+    {% set ep = request.endpoint %}
+    <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ep == 'dashboard' }}">Overview</a>
+    <a href="{{ url_for('students') }}" class="{{ 'on' if ep and ep.startswith('student') }}">Students</a>
+    <a href="{{ url_for('settings') }}" class="{{ 'on' if ep == 'settings' }}">College details</a>
+    <a href="{{ url_for('categories') }}" class="{{ 'on' if ep == 'categories' }}">Categories</a>
+    <a href="{{ url_for('sql_console') }}" class="{{ 'on' if ep == 'sql_console' }}">SQL</a>
+    {% if can('admin') %}
+    <a href="{{ url_for('import_list') }}" class="{{ 'on' if ep == 'import_list' }}">Import &amp; backup</a>
+    <a href="{{ url_for('users') }}" class="{{ 'on' if ep == 'users' }}">Users</a>
+    <a href="{{ url_for('audit_page') }}" class="{{ 'on' if ep == 'audit_page' }}">Activity</a>
+    {% endif %}
+  </nav>
+  <a href="{{ url_for('account') }}" style="color:#dbe6f5" title="My account">{{ user.username }}{% if user.department %} · {{ user.department }}{% endif %}</a>
+  {% if years %}
+  <form method="post" action="{{ url_for('switch_year') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <select name="year" onchange="this.form.submit()" aria-label="Academic year">
+      {% for y in years %}<option {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
+    </select>
+  </form>
+  {% endif %}
+  <form method="post" action="{{ url_for('logout') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Log out</button>
+  </form>
+</div></header>
+{% endif %}
+<main>
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+  {% block body %}{% endblock %}
+</main>
+</body>
+</html>

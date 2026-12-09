@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Users · NSS Volunteers{% endblock %}
+{% block body %}
+<h1>Users</h1>
+<p class="sub"><b>Viewer</b>: see everything and run SELECT queries. <b>Editor</b>: also change students, college details and categories, and run INSERT / UPDATE / DELETE. <b>Admin</b>: also manage users, import lists, backups and table changes.</p>
+
+<h2>Add a user</h2>
+<form method="post" class="card" style="display:grid;gap:.8rem 1rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="add">
+  <label>Username <input name="username" required autocomplete="off"></label>
+  <label>Full name <input name="full_name"></label>
+  <label>Department / unit <input name="department" placeholder="e.g. EXTC"></label>
+  <label>Role <select name="role"><option>viewer</option><option>editor</option><option>admin</option></select></label>
+  <label>Password (8+ characters) <input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+  <div><button class="btn">Add user</button></div>
+</form>
+
+<h2>All users</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Username</th><th>Full name</th><th>Department</th><th>Role</th><th>Active</th><th>New password</th><th></th></tr></thead>
+  <tbody>{% for u in rows %}
+    {% set fid = 'u' ~ u.id %}
+    <tr>
+      <td><b>{{ u.username }}</b><div class="muted" style="font-size:.75rem">since {{ u.created_at[:10] }}</div>
+        <form method="post" id="{{ fid }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="update"><input type="hidden" name="id" value="{{ u.id }}"></form></td>
+      <td><input form="{{ fid }}" name="full_name" value="{{ u.full_name }}"></td>
+      <td><input form="{{ fid }}" name="department" value="{{ u.department }}" size="10"></td>
+      <td><select form="{{ fid }}" name="role">{% for r in ['viewer','editor','admin'] %}<option {{ 'selected' if r == u.role }}>{{ r }}</option>{% endfor %}</select></td>
+      <td><input form="{{ fid }}" type="checkbox" name="active" value="1" {{ 'checked' if u.active }}></td>
+      <td><input form="{{ fid }}" type="password" name="password" placeholder="leave blank to keep" autocomplete="new-password" size="14"></td>
+      <td><button form="{{ fid }}" class="btn ghost">Save</button></td>
+    </tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endblock %}

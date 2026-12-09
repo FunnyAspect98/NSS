@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>College details · {{ year }}</h1>
+<p class="sub">These appear in the headers and signature lines of Proforma III and IV.</p>
+<form method="post" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div style="display:grid;gap:.9rem 1.25rem;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+  {% for col, label, typ in fields %}
+    <label>{{ label }}
+      <input type="{{ typ }}" name="{{ col }}" value="{{ row[col] if row[col] is not none else '' }}" {% if typ == 'number' %}min="0"{% endif %}></label>
+  {% endfor %}
+  </div>
+  <div class="actions" style="margin-top:1.1rem">{% if can('editor') %}<button class="btn">Save</button>{% else %}<span class="muted">Viewers can't change these.</span>{% endif %}</div>
+</form>
+{% endblock %}

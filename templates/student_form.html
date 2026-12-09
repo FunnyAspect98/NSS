@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ 'Add student' if new else s.name }}</h1>
+<p class="sub">{% if new %}Gets the next running number for {{ year }}.{% else %}VEC No {{ s.vec_no }} · {{ s['class'] }}{% if s.original_sr %} · row {{ s.original_sr }} in the volunteer list{% endif %}{% endif %}</p>
+{% if s.remarks %}<p class="note">To fix: {{ s.remarks }}{% if s.dob_raw and not s.dob %} (date written in the list: “{{ s.dob_raw }}”){% endif %}</p>{% endif %}
+
+<form method="post" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="cols" style="display:grid;gap:.9rem 1.25rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+    <label style="grid-column:1/-1">Name (SURNAME FIRST FATHER MOTHER)
+      <input name="name" value="{{ s.name or '' }}" required></label>
+    <label>Year of study
+      <select name="year_of_study" required>{% for y in study_years %}<option {{ 'selected' if y == s.year_of_study }}>{{ y }}</option>{% endfor %}</select></label>
+    <label>Branch
+      <select name="branch" required>{% for b in branches %}<option {{ 'selected' if b == s.branch }}>{{ b }}</option>{% endfor %}</select></label>
+    <label>Gender
+      <select name="gender" required>{% for gv, gl in [('M','Male'),('F','Female')] %}<option value="{{ gv }}" {{ 'selected' if gv == s.gender }}>{{ gl }}</option>{% endfor %}</select></label>
+    <label>Category (as in the list)
+      <input name="source_category" value="{{ s.source_category or '' }}" list="cats" required>
+      <datalist id="cats">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</datalist></label>
+    <label>Date of birth <input type="date" name="dob" value="{{ s.dob or '' }}"></label>
+    <label>Mobile <input name="mobile" value="{{ s.mobile or '' }}" inputmode="numeric" pattern="[0-9]{10}" title="10 digits"></label>
+    <label>Email <input type="email" name="email" value="{{ s.email or '' }}"></label>
+    <label>Blood group
+      <select name="blood_group"><option value="">—</option>{% for b in blood_groups %}<option {{ 'selected' if b == s.blood_group }}>{{ b }}</option>{% endfor %}</select></label>
+    <label>Registered on MY Bharat
+      <select name="my_bharat"><option value="">—</option>{% for v in ['YES','NO'] %}<option {{ 'selected' if v == s.my_bharat }}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Year of joining NSS <input name="yoj" value="{{ s.yoj or '' }}" pattern="[0-9]{4}-[0-9]{4}" placeholder="2026-2027" required></label>
+  </div>
+  <div class="actions" style="margin-top:1.1rem">
+    {% if can('editor') %}<button class="btn">{{ 'Add student' if new else 'Save' }}</button>{% else %}<span class="muted">Viewers can't change records.</span>{% endif %}
+    <a class="btn ghost" href="{{ url_for('students') }}">Cancel</a>
+  </div>
+</form>
+
+{% if not new and can('editor') %}
+<form method="post" action="{{ url_for('student_delete', sid=s.id) }}" style="margin-top:1.5rem"
+      onsubmit="return confirm('Remove {{ s.name|e }} from {{ year }}? This cannot be undone.')">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button class="btn danger">Remove student</button>
+</form>
+{% endif %}
+{% endblock %}

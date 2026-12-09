@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Import &amp; backup</h1>
+
+<h2>Import a volunteer list</h2>
+<form method="post" enctype="multipart/form-data" class="card stack">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <p class="muted" style="margin:0">The .xlsx in the usual format (Institute Code, Institute Name, District, Name, Gender, Date of Birth, Class Studying, Main Subject, Email id, Mobile no, Category). Other years stay as they are.</p>
+  <label>Volunteer list (.xlsx) <input type="file" name="file" accept=".xlsx" required></label>
+  <label>Academic year <input name="year" placeholder="2027-2028" pattern="[0-9]{4}-[0-9]{4}" required></label>
+  <label class="check"><input type="checkbox" name="replace" value="1"> Replace the students already stored for this year</label>
+  <div><button class="btn">Import</button></div>
+</form>
+
+<h2>Backup</h2>
+<div class="card stack">
+  <p style="margin:0">Download a copy of the whole database (all years). Keep it somewhere safe: it contains students' personal details.</p>
+  <div><a class="btn ghost" href="{{ url_for('download_database') }}">Download database backup</a></div>
+</div>
+
+<h2>Restore from a backup</h2>
+<form method="post" action="{{ url_for('restore_database') }}" enctype="multipart/form-data" class="card stack"
+      onsubmit="return confirm('Replace ALL data in the app with this file?')">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Database file (.db) <input type="file" name="file" accept=".db,.sqlite" required></label>
+  <label class="check"><input type="checkbox" name="confirm" value="1" required> I understand this replaces everything in the app with the file</label>
+  <div><button class="btn danger">Restore</button></div>
+</form>
+{% endblock %}

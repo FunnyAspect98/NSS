@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Proforma III · {{ year_label }}</title>
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  body { font: bold 12px/1.35 "Times New Roman", Times, serif; color: #000; margin: 0; }
+  .bar { position: sticky; top: 0; background: #1f4e8c; color: #fff; padding: 8px 14px; font: 14px system-ui, sans-serif; display: flex; gap: 12px; align-items: center; }
+  .bar button { font: inherit; padding: 4px 12px; cursor: pointer; }
+  .page { padding: 16px 22px; }
+  .right { text-align: right; }
+  .center { text-align: center; }
+  h1 { font-size: 15px; margin: 0; text-align: center; }
+  .center div { font-size: 13px; }
+  p { margin: 3px 0; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid #000; padding: 2px 5px; text-align: center; }
+  .main { width: 100%; margin-top: 8px; }
+  .main td:nth-child(2) { text-align: left; }
+  .main th { background: #eef1f6; font-size: 11px; }
+  .main tr.total td { font-weight: bold; }
+  .cls { margin: 6px auto 0; min-width: 45%; }
+  .cls td:first-child { text-align: left; }
+  .foot { display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; margin-top: 30px; }
+  @media print { .bar { display: none; } .page { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar"><span>Proforma III · {{ year_label }}</span><button onclick="window.print()">Print / Save as PDF</button>
+  <span style="opacity:.8">Choose “Landscape” if your browser asks.</span></div>
+<div class="page">
+  <p class="right">College File No:- {{ ys.college_file_no }}</p>
+  <h1>PROFORMA - III</h1>
+  <div class="center"><div>UNIVERSITY OF MUMBAI, NATIONAL SERVICE SCHEME</div><div>CONSOLIDATED REPORT OF THE ENROLLMENT</div><div>DURING THE YEAR {{ year_label }}</div></div>
+  <p>Name of the College:- {{ ys.college_name }}</p>
+  <p>Total no. of Students in Degree College :- Male {{ ys.total_male if ys.total_male is not none else '________' }}
+     &nbsp; Female {{ ys.total_female if ys.total_female is not none else '________' }}
+     &nbsp; Total {{ (ys.total_male + ys.total_female) if ys.total_male is not none and ys.total_female is not none else '________' }}</p>
+  <p>Number of allocated NSS Unit(s) :- {{ ys.nss_units if ys.nss_units is not none else '_____' }} &nbsp;&nbsp; The Enrolment list displayed on the notice board on (Date) {{ notice }}</p>
+  <p>Name of the NSS Programme Officer/s- (ONE &amp; TWO UNITS – TWO PO's, and THREE UNITS- THREE PO's- at least One FEMALE PO in UNIT)</p>
+  <p>1. {{ ys.programme_officer or '______________________' }} &nbsp;&nbsp;&nbsp; 2. {{ ys.programme_officer_2 or '______________________' }} &nbsp;&nbsp;&nbsp; 3. {{ ys.programme_officer_3 or '______________________' }}</p>
+
+  <table class="main">
+    <thead>
+      <tr><th rowspan="2">Sr.</th><th rowspan="2">CLASS</th><th colspan="6">MALE</th><th colspan="6">FEMALE</th><th colspan="6">TOTAL</th></tr>
+      <tr>{% for _ in range(3) %}<th>S.C</th><th>S.T.</th><th>OBC</th><th>Minority</th><th>General</th><th>Total</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td>{{ loop.index }}</td><td>{{ r.label }}</td>{% for k in keys %}<td>{{ r.c[k] if r.c else 0 }}</td>{% endfor %}</tr>
+    {% endfor %}
+      <tr class="total"><td colspan="2">TOTAL</td>{% for k in keys %}<td>{{ t[k] }}</td>{% endfor %}</tr>
+    </tbody>
+  </table>
+
+  <p style="margin-top:12px">CLASSIFICATION OF STUDENTS (Pl ensure the above enrolment is 11.8% S.C., 9.4% S.T. &amp; 78.8% other's category)</p>
+  <table class="cls">
+    <tr><th></th><th>S.C.</th><th>S.T.</th><th>OBC</th><th>Minority</th><th>General</th><th>Total</th></tr>
+    <tr><td>Male</td><td>{{ t.m_sc }}</td><td>{{ t.m_st }}</td><td>{{ t.m_obc }}</td><td>{{ t.m_min }}</td><td>{{ t.m_gen }}</td><td>{{ t.m_total }}</td></tr>
+    <tr><td>Female</td><td>{{ t.f_sc }}</td><td>{{ t.f_st }}</td><td>{{ t.f_obc }}</td><td>{{ t.f_min }}</td><td>{{ t.f_gen }}</td><td>{{ t.f_total }}</td></tr>
+    <tr><td>Total</td><td>{{ t.sc }}</td><td>{{ t.st }}</td><td>{{ t.obc }}</td><td>{{ t.min }}</td><td>{{ t.gen }}</td><td>{{ t.total }}</td></tr>
+  </table>
+
+  <div class="foot">
+    <div>DATE: {{ notice }}<br>PLACE: {{ ys.place }}</div>
+    <div>{{ ys.programme_officer }}<br>Signature of the Programme Officer(s)<br>(Seal of the College)</div>
+    <div>{{ ys.principal }}<br>Signature of the Principal</div>
+  </div>
+</div>
+</body>
+</html>

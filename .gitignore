@@ -1,0 +1,21 @@
+# Student data - never commit (the repository is public)
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.xlsx
+*.xls
+*.csv
+*.pdf
+*.docx
+
+# Secrets and local tooling
+.env
+.env.*
+.claude/
+.venv/
+venv/
+__pycache__/
+*.pyc
