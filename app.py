@@ -8,6 +8,22 @@ Environment variables
 import csv, datetime, hmac, io, os, secrets, sqlite3, subprocess, sys, tempfile
 from functools import wraps
 
+
+def _load_config_file():
+    """Read KEY=VALUE lines from data/config.env (made by setup_pythonanywhere.sh; never committed).
+    Real environment variables win over the file."""
+    path = os.environ.get("NSS_CONFIG") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "config.env")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    os.environ.setdefault(k.strip(), v.strip())
+
+
+_load_config_file()   # must run before nss_db is imported (it reads NSS_DB_PATH)
+
 from flask import (Flask, abort, flash, g, redirect, render_template, request, send_file, session,
                    url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -19,6 +35,8 @@ DB_PATH = nss_db.DEFAULT_DB
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("NSS_SECRET_KEY") or secrets.token_hex(32)
+if not os.environ.get("NSS_SECRET_KEY"):
+    print("WARNING: NSS_SECRET_KEY is not set - everyone is logged out whenever the app restarts.", file=sys.stderr)
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                   SESSION_COOKIE_SECURE=os.environ.get("NSS_INSECURE_COOKIES") != "1",
                   PERMANENT_SESSION_LIFETIME=datetime.timedelta(hours=8),
@@ -490,14 +508,16 @@ def restore_database():
 SQL_ROW_LIMIT = 1000
 SQL_TIME_LIMIT = 10          # seconds
 BACKUPS_KEPT = 50
-A = sqlite3
-WRITE_OPS = {A.SQLITE_INSERT, A.SQLITE_UPDATE, A.SQLITE_DELETE}
-DDL_OPS = {A.SQLITE_CREATE_INDEX, A.SQLITE_CREATE_TABLE, A.SQLITE_CREATE_TEMP_INDEX, A.SQLITE_CREATE_TEMP_TABLE,
-           A.SQLITE_CREATE_TEMP_TRIGGER, A.SQLITE_CREATE_TEMP_VIEW, A.SQLITE_CREATE_TRIGGER, A.SQLITE_CREATE_VIEW,
-           A.SQLITE_DROP_INDEX, A.SQLITE_DROP_TABLE, A.SQLITE_DROP_TEMP_INDEX, A.SQLITE_DROP_TEMP_TABLE,
-           A.SQLITE_DROP_TEMP_TRIGGER, A.SQLITE_DROP_TEMP_VIEW, A.SQLITE_DROP_TRIGGER, A.SQLITE_DROP_VIEW,
-           A.SQLITE_ALTER_TABLE, A.SQLITE_REINDEX, A.SQLITE_ANALYZE, A.SQLITE_CREATE_VTABLE, A.SQLITE_DROP_VTABLE}
-NEVER_OPS = {A.SQLITE_ATTACH, A.SQLITE_DETACH, A.SQLITE_TRANSACTION, A.SQLITE_SAVEPOINT}
+# SQLite authorizer action codes (fixed by SQLite itself; spelled out so any Python 3.8+ works)
+SQLITE_OK, SQLITE_DENY, SQLITE_IGNORE = 0, 1, 2
+OP = dict(CREATE_INDEX=1, CREATE_TABLE=2, CREATE_TEMP_INDEX=3, CREATE_TEMP_TABLE=4, CREATE_TEMP_TRIGGER=5,
+          CREATE_TEMP_VIEW=6, CREATE_TRIGGER=7, CREATE_VIEW=8, DELETE=9, DROP_INDEX=10, DROP_TABLE=11,
+          DROP_TEMP_INDEX=12, DROP_TEMP_TABLE=13, DROP_TEMP_TRIGGER=14, DROP_TEMP_VIEW=15, DROP_TRIGGER=16,
+          DROP_VIEW=17, INSERT=18, PRAGMA=19, READ=20, TRANSACTION=22, UPDATE=23, ATTACH=24, DETACH=25,
+          ALTER_TABLE=26, REINDEX=27, ANALYZE=28, CREATE_VTABLE=29, DROP_VTABLE=30, SAVEPOINT=32)
+WRITE_OPS = {OP["INSERT"], OP["UPDATE"], OP["DELETE"]}
+DDL_OPS = {v for k, v in OP.items() if k.startswith(("CREATE_", "DROP_")) or k in ("ALTER_TABLE", "REINDEX", "ANALYZE")}
+NEVER_OPS = {OP["ATTACH"], OP["DETACH"], OP["TRANSACTION"], OP["SAVEPOINT"]}
 SAFE_PRAGMAS = {"table_info", "table_xinfo", "table_list", "index_list", "index_info", "foreign_key_list"}
 PROTECTED_TABLES = {"users", "audit_log", "saved_queries"}  # changed only through the app pages
 
@@ -509,24 +529,24 @@ class SqlRefused(Exception):
 def make_authorizer(role, found):
     def auth(op, a1, a2, _dbname, _trigger):
         if op in NEVER_OPS:
-            found.add("never"); return A.SQLITE_DENY
-        if op == A.SQLITE_PRAGMA:
+            found.add("never"); return SQLITE_DENY
+        if op == OP["PRAGMA"]:
             if (a1 or "").lower() in SAFE_PRAGMAS:
-                return A.SQLITE_OK
-            found.add("never"); return A.SQLITE_DENY
-        if op == A.SQLITE_READ and (a1 or "").lower() == "users" and (a2 or "").lower() == "password_hash":
-            return A.SQLITE_IGNORE                      # the column reads as NULL
+                return SQLITE_OK
+            found.add("never"); return SQLITE_DENY
+        if op == OP["READ"] and (a1 or "").lower() == "users" and (a2 or "").lower() == "password_hash":
+            return SQLITE_IGNORE                      # the column reads as NULL
         if op in WRITE_OPS:
             if (a1 or "").lower() in PROTECTED_TABLES:
-                found.add("protected"); return A.SQLITE_DENY
+                found.add("protected"); return SQLITE_DENY
             found.add("write")
-            return A.SQLITE_OK if ROLE_RANK[role] >= ROLE_RANK["editor"] else A.SQLITE_DENY
+            return SQLITE_OK if ROLE_RANK[role] >= ROLE_RANK["editor"] else SQLITE_DENY
         if op in DDL_OPS:
             if (a1 or "").lower() in PROTECTED_TABLES:
-                found.add("protected"); return A.SQLITE_DENY
+                found.add("protected"); return SQLITE_DENY
             found.add("ddl")
-            return A.SQLITE_OK if role == "admin" else A.SQLITE_DENY
-        return A.SQLITE_OK
+            return SQLITE_OK if role == "admin" else SQLITE_DENY
+        return SQLITE_OK
     return auth
 
 

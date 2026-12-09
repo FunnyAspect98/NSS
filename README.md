@@ -63,39 +63,31 @@ Open http://localhost:5000 and log in as **admin**. `NSS_ADMIN_PASSWORD` is used
 
 ## Deploy on PythonAnywhere (free, keeps the SQLite file)
 
-1. Create a free account at pythonanywhere.com. Your site will be `https://<username>.pythonanywhere.com`.
-2. **Consoles → Bash**:
+1. **Sign up** at pythonanywhere.com (free "Beginner" account). Your site will be `https://<username>.pythonanywhere.com`.
+2. **Get the code and set it up.** Open **Consoles → Bash** and run:
    ```
    git clone https://github.com/FunnyAspect98/NSS.git
-   cd NSS
-   mkvirtualenv nss --python=python3.10
-   pip install -r requirements.txt
-   mkdir -p data
+   bash ~/NSS/setup_pythonanywhere.sh
    ```
-3. **Web → Add a new web app → Manual configuration → Python 3.10**.
-4. On the Web tab:
+   The script installs the app, asks you to choose the first **admin** password, creates a secret key in `data/config.env` (private, never in git), and prints the exact values for the next step.
+3. **Upload the student database.** In the **Files** tab, open `/home/<username>/NSS/data/` and upload your `nss.db` there.
+4. **Create the website.** Go to **Web → Add a new web app → Next → Manual configuration → Python 3.10**. Then on the Web tab:
    - **Source code** and **Working directory**: `/home/<username>/NSS`
    - **Virtualenv**: `/home/<username>/.virtualenvs/nss`
-   - **Force HTTPS**: on
-5. Click the **WSGI configuration file** link and replace everything in it with:
-   ```python
-   import os, sys
-   path = "/home/<username>/NSS"
-   if path not in sys.path:
-       sys.path.insert(0, path)
-   os.environ["NSS_SECRET_KEY"] = "paste-a-long-random-string-here"
-   os.environ["NSS_ADMIN_PASSWORD"] = "a-strong-first-admin-password"
-   os.environ["NSS_DB_PATH"] = "/home/<username>/NSS/data/nss.db"
-   from app import app as application
-   ```
-6. Click **Reload**, open the site and log in as `admin`.
-7. Load the data in one of two ways:
-   - **Import & backup → Restore**, using your existing `nss.db`.
-   - **Import a volunteer list**, using the .xlsx.
-8. Under **Users**, create an account for each department. Then change the admin password under your username → *Change password*.
+   - **Force HTTPS**: Enabled
+   - **WSGI configuration file**: open it, delete everything, and paste the 3 lines the setup script printed:
+     ```python
+     import sys
+     sys.path.insert(0, "/home/<username>/NSS")
+     from app import app as application
+     ```
+5. Click the green **Reload** button. Open `https://<username>.pythonanywhere.com` and log in as `admin`.
+6. Under **Users**, create one account per committee member or department. Then change the admin password (click your username at the top right).
 
-**Updating the code later:** in a Bash console run `cd ~/NSS && git pull`, then click **Reload** on the Web tab.
+**Updating the code later:** in a Bash console run `cd ~/NSS && git pull`, then **Reload** on the Web tab. The database and settings in `data/` are not touched.
 
 **Keeping it running:** free web apps must be renewed every 3 months. Log in and click *Run until 3 months from today* on the Web tab.
 
-**Backups:** download **Import & backup → Download database backup** regularly, and keep it somewhere private.
+**Backups:** regularly use **Import & backup → Download database backup** and keep the file somewhere private. The app also keeps the last 50 automatic backups (taken before SQL changes) in `data/backups/`.
+
+**If something goes wrong:** the Web tab has an **Error log** link. Its last lines say what failed.
