@@ -226,16 +226,21 @@ def dashboard():
 def students():
     y = current_year()
     cls, q = request.args.get("class", ""), request.args.get("q", "").strip()
+    fix, nobg = bool(request.args.get("fix")), bool(request.args.get("nobg"))
     sql = "SELECT * FROM v_students WHERE academic_year=?"
     args = [y]
     if cls:
         sql += " AND class=?"; args.append(cls)
+    if fix:
+        sql += " AND remarks <> ''"
+    if nobg:
+        sql += " AND blood_group IS NULL"
     if q:
         sql += " AND (name LIKE ? OR email LIKE ? OR mobile LIKE ? OR vec_no LIKE ?)"; args += [f"%{q}%"] * 4
     rows = db().execute(sql + " ORDER BY year_order, branch_order, upper(name)", args).fetchall()
     classes = [r["class"] for r in db().execute(
         "SELECT class FROM v_students WHERE academic_year=? GROUP BY class ORDER BY MIN(year_order), MIN(branch_order)", (y,))]
-    return render_template("students.html", rows=rows, classes=classes, cls=cls, q=q)
+    return render_template("students.html", rows=rows, classes=classes, cls=cls, q=q, fix=fix, nobg=nobg)
 
 
 def student_form_data():
@@ -378,6 +383,21 @@ def proforma_classes(y):
 
 def fmt_date(iso, fmt="%d/%m/%Y"):
     return datetime.date.fromisoformat(iso).strftime(fmt) if iso else "__________"
+
+
+@app.get("/print")
+@need_year
+def print_hub():
+    y = current_year()
+    p3 = db().execute("SELECT * FROM v_proforma3 WHERE academic_year=?", (y,)).fetchall()
+    return render_template("print_hub.html", p3=p3)
+
+
+@app.get("/admin")
+@need_role("admin")
+def admin_hub():
+    n_users = db().execute("SELECT COUNT(*) FROM users WHERE active=1").fetchone()[0]
+    return render_template("admin.html", n_users=n_users)
 
 
 @app.get("/print/proforma3")
@@ -626,10 +646,20 @@ def schema_info():
 @app.route("/sql", methods=["GET", "POST"])
 def sql_console():
     sql = request.values.get("sql", "")
+    result, title = None, ""
     if request.method == "GET" and request.args.get("saved"):
-        q = db().execute("SELECT sql FROM saved_queries WHERE id=?", (request.args["saved"],)).fetchone()
-        sql = q["sql"] if q else ""
-    result = None
+        q = db().execute("SELECT * FROM saved_queries WHERE id=?", (request.args["saved"],)).fetchone()
+        sql, title = (q["sql"], q["title"]) if q else ("", "")
+        # One click runs a report straight away - but only if it just reads data.
+        if q and sql.lstrip().upper().startswith(("SELECT", "PRAGMA")):
+            try:
+                cols, rows, truncated, changed, kind = run_sql(sql, "viewer")
+                audit("sql read", sql + f"  -- {len(rows)} row(s)")
+                result = dict(cols=cols, rows=rows, truncated=truncated, changed=0, kind="read")
+            except SqlRefused as e:
+                result = dict(error=str(e))
+            except sqlite3.Error as e:
+                result = dict(error=f"SQL error: {e}")
     action = request.form.get("action")
     if request.method == "POST" and action == "save":
         title = request.form.get("title", "").strip()
@@ -659,7 +689,7 @@ def sql_console():
         except sqlite3.Error as e:
             result = dict(error=f"SQL error: {e}")
     saved = db().execute("SELECT * FROM saved_queries ORDER BY title").fetchall()
-    return render_template("sql.html", sql=sql, result=result, saved=saved, schema=schema_info(),
+    return render_template("sql.html", sql=sql, result=result, saved=saved, schema=schema_info(), title=title,
                            limit=SQL_ROW_LIMIT, time_limit=SQL_TIME_LIMIT)
 
 

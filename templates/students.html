@@ -1,35 +1,37 @@
 {% extends "base.html" %}
 {% block body %}
-<h1>Students · {{ year }}</h1>
-<p class="sub">{{ rows|length }} shown. Click a name to edit. New students get the next running number, so nobody's VEC No changes.</p>
+<h1>Students</h1>
+<p class="sub">Click a name to see or change that student's details.</p>
 
-<form class="toolbar" method="get">
-  <label>Class
-    <select name="class" onchange="this.form.submit()">
-      <option value="">All classes</option>
-      {% for c in classes %}<option {{ 'selected' if c == cls }}>{{ c }}</option>{% endfor %}
-    </select>
-  </label>
-  <label>Search <input name="q" value="{{ q }}" placeholder="Name, email, phone, VEC No"></label>
-  <button class="btn ghost">Search</button>
-  <span style="flex:1"></span>
-  {% if can('editor') %}<a class="btn" href="{{ url_for('student_new') }}">Add student</a>{% endif %}
+<form class="search" method="get">
+  <input name="q" value="{{ q }}" placeholder="Type a name, phone number or email…" autofocus>
+  <select name="class" onchange="this.form.submit()" aria-label="Class">
+    <option value="">All classes</option>
+    {% for c in classes %}<option {{ 'selected' if c == cls }}>{{ c }}</option>{% endfor %}
+  </select>
+  <button class="btn">Search</button>
 </form>
 
-<div class="table-wrap"><table>
-  <thead><tr><th>VEC No</th><th>Class</th><th>Name</th><th>M/F</th><th>Caste</th><th>Date of birth</th><th>Mobile</th><th>Email</th><th>B.G</th><th>MY Bharat</th><th></th></tr></thead>
+<div class="chips">
+  <a class="chip {{ 'on' if not (fix or nobg) }}" href="{{ url_for('students', **{'class': cls, 'q': q}) }}">Everyone</a>
+  <a class="chip {{ 'on' if fix }}" href="{{ url_for('students', fix=1, **{'class': cls}) }}">⚠ Needs fixing</a>
+  <a class="chip {{ 'on' if nobg }}" href="{{ url_for('students', nobg=1, **{'class': cls}) }}">No blood group</a>
+  <span style="flex:1"></span>
+  {% if can('editor') %}<a class="btn" href="{{ url_for('student_new') }}">+ Add a student</a>{% endif %}
+</div>
+
+<p class="muted">{{ rows|length }} student{{ 's' if rows|length != 1 }}</p>
+<div class="table-wrap"><table class="list">
+  <thead><tr><th>Name</th><th>Class</th><th>Phone</th><th>Email</th><th>Blood group</th><th></th></tr></thead>
   <tbody>
   {% for r in rows %}
-    <tr>
-      <td class="muted">{{ r.vec_no }}</td><td>{{ r['class'] }}</td>
-      <td><a href="{{ url_for('student_edit', sid=r.id, back_class=cls) }}">{{ r.name }}</a></td>
-      <td>{{ r.gender }}</td>
-      <td>{% if r.caste == 'CHECK' %}<span class="tag bad">{{ r.source_category }}?</span>{% else %}{{ r.caste }}{% endif %}</td>
-      <td>{{ r.dob|dmy if r.dob else (r.dob_raw or '') }}</td><td>{{ r.mobile or '' }}</td><td>{{ r.email or '' }}</td>
-      <td>{{ r.blood_group or '' }}</td><td>{{ r.my_bharat or '' }}</td>
-      <td>{% if r.remarks %}<span class="tag bad" title="{{ r.remarks }}">fix</span>{% endif %}</td>
+    <tr onclick="location.href='{{ url_for('student_edit', sid=r.id) }}'">
+      <td><a href="{{ url_for('student_edit', sid=r.id) }}"><b>{{ r.name }}</b></a></td>
+      <td>{{ r['class'] }}</td><td>{{ r.mobile or '' }}</td><td>{{ r.email or '' }}</td>
+      <td>{{ r.blood_group or '—' }}</td>
+      <td>{% if r.remarks %}<span class="tag bad" title="{{ r.remarks }}">⚠ {{ r.remarks.split(';')[0] }}</span>{% endif %}</td>
     </tr>
-  {% else %}<tr><td colspan="11" class="muted">No students match.</td></tr>{% endfor %}
+  {% else %}<tr><td colspan="6" class="muted">No students found. Try fewer letters, or choose “All classes”.</td></tr>{% endfor %}
   </tbody>
 </table></div>
 {% endblock %}

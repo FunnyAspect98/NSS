@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Admin</h1>
+<p class="sub">Only admins see this page.</p>
+<div class="tiles">
+  <a class="tile" href="{{ url_for('users') }}"><span class="ic">👥</span><b>People who can log in</b><small>{{ n_users }} account{{ 's' if n_users != 1 }} · add members, reset passwords</small></a>
+  <a class="tile" href="{{ url_for('import_list') }}"><span class="ic">💾</span><b>Import &amp; backup</b><small>New year's volunteer list, download or restore a backup</small></a>
+  <a class="tile" href="{{ url_for('audit_page') }}"><span class="ic">🕘</span><b>Activity log</b><small>Who changed what, and when</small></a>
+  <a class="tile" href="{{ url_for('categories') }}"><span class="ic">🏷️</span><b>Category rules</b><small>How Open / NT-B / EBC… count on the forms</small></a>
+</div>
+{% endblock %}

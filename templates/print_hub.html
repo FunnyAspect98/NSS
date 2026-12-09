@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Print forms</h1>
+<p class="sub">Opens the form in a new tab. Press “Print / Save as PDF” there and choose Landscape.</p>
+<div class="tiles">
+  <a class="tile" href="{{ url_for('print_p3') }}" target="_blank"><span class="ic">📄</span><b>Proforma III</b><small>Consolidated report: counts for every class</small></a>
+  <a class="tile" href="{{ url_for('print_p4') }}" target="_blank"><span class="ic">📑</span><b>Proforma IV – all classes</b><small>Student lists, one page per class</small></a>
+  <a class="tile" href="{{ url_for('download_excel') }}"><span class="ic">📥</span><b>Excel file</b><small>Both forms in one spreadsheet</small></a>
+</div>
+<h2>Proforma IV for one class</h2>
+<div class="chips">{% for r in p3 %}<a class="chip" href="{{ url_for('print_p4', **{'class': r['class']}) }}" target="_blank">{{ r['class'] }} ({{ r.total }})</a>{% endfor %}</div>
+{% endblock %}
