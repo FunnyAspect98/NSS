@@ -451,6 +451,11 @@ def fmt_date(iso, fmt="%d/%m/%Y"):
     return datetime.date.fromisoformat(iso).strftime(fmt) if iso else "__________"
 
 
+@app.get("/help")
+def help_page():
+    return render_template("help.html")
+
+
 @app.get("/print")
 @need_year
 def print_hub():

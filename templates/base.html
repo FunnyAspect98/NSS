@@ -17,6 +17,7 @@
     <a href="{{ url_for('print_hub') }}" class="{{ 'on' if ep == 'print_hub' }}">🖨️ Print forms</a>
     <a href="{{ url_for('sql_console') }}" class="{{ 'on' if ep == 'sql_console' }}">📊 Reports</a>
     <a href="{{ url_for('settings') }}" class="{{ 'on' if ep == 'settings' }}">🏫 College details</a>
+    <a href="{{ url_for('help_page') }}" class="{{ 'on' if ep == 'help_page' }}">❓ How to use</a>
     {% if can('admin') %}<a href="{{ url_for('admin_hub') }}" class="{{ 'on' if ep in ('admin_hub', 'users', 'audit_page', 'import_list', 'categories') }}">🔧 Admin</a>{% endif %}
   </nav>
   {% if years|length > 1 %}

@@ -3,6 +3,8 @@
 <h1>Hello{% if user.full_name %}, {{ user.full_name.split()[0] }}{% endif %} 👋</h1>
 <p class="sub">This site keeps the list of NSS volunteers for {{ year }} and makes the University forms (Proforma III and IV) from it.</p>
 
+<p class="newhere">New here? <a href="{{ url_for('help_page') }}"><b>Read the 5-minute walkthrough →</b></a></p>
+
 <div class="stats">
   <div><b>{{ tot.total }}</b> volunteers</div>
   <div><b>{{ tot.m_total }}</b> boys</div>

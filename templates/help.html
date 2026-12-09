@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}How to use · NSS Volunteers{% endblock %}
+{% block body %}
+<h1>How to use this website</h1>
+<p class="sub">A 5-minute walkthrough. Click a heading to open it, or use the “Go there” button to jump straight to that page.</p>
+
+<div class="card" style="margin-bottom:1.2rem">
+  <h2 style="margin-top:0">What is this site?</h2>
+  <p style="margin:0">It keeps the list of NSS volunteers in one place and makes the two University forms from it: <b>Proforma III</b> (the counts for each class) and <b>Proforma IV</b> (the student lists). Fix a detail once and both forms update. Nobody has to retype anything.</p>
+</div>
+
+<h2>The 4 steps to submit your forms</h2>
+<p class="muted" style="margin-top:-.3rem">This is also on the <a href="{{ url_for('dashboard') }}">Home</a> page, with a ✓ when each step is done.</p>
+<ol class="steps">
+  <li><span class="num">1</span><div class="txt"><b>Check the college details</b><small>Principal, programme officer, college totals and dates.</small></div><a class="btn ghost" href="{{ url_for('settings') }}">Go there →</a></li>
+  <li><span class="num">2</span><div class="txt"><b>Fix student records with mistakes</b><small>Wrong emails, impossible birth dates, names in the wrong order.</small></div><a class="btn ghost" href="{{ url_for('students', fix=1) }}">Go there →</a></li>
+  <li><span class="num">3</span><div class="txt"><b>Fill in blood groups</b><small>A whole class on one page.</small></div><a class="btn ghost" href="{{ url_for('blood_groups') }}">Go there →</a></li>
+  <li><span class="num">4</span><div class="txt"><b>Print Proforma III and IV</b><small>Save each as a PDF. That PDF is what you submit.</small></div><a class="btn ghost" href="{{ url_for('print_hub') }}">Go there →</a></li>
+</ol>
+
+<h2>How to do each job</h2>
+
+<details class="how" open>
+  <summary>🔍 Find a student or correct their details</summary>
+  <ol>
+    <li>Click <b>👥 Students</b> in the top menu.</li>
+    <li>Type part of the name, phone number or email in the big box and press <b>Search</b>. You can also pick a class from the list.</li>
+    <li>Click the student's name.</li>
+    <li>Change what is wrong, then press <b>Save changes</b> at the bottom.</li>
+  </ol>
+  <p class="tip">Tip: the <b>⚠ Needs fixing</b> button above the list shows only records with a mistake, and says what the mistake is.</p>
+  <a class="btn ghost" href="{{ url_for('students') }}">Open Students →</a>
+</details>
+
+<details class="how">
+  <summary>➕ Add a volunteer who joined late</summary>
+  <ol>
+    <li>Go to <b>👥 Students</b> and press <b>+ Add a student</b>.</li>
+    <li>Write the name as <b>SURNAME, first name, father's name, mother's name</b> (for example <i>Shah Riya Amit Neha</i>).</li>
+    <li>Choose male or female, class and the category as written in the list (Open, OBC, SC…).</li>
+    <li>Press <b>Add student</b>. They appear on Proforma IV and in the Proforma III counts straight away.</li>
+  </ol>
+  <p class="tip">Nobody else's VEC number changes when someone is added or removed.</p>
+  {% if can('editor') %}<a class="btn ghost" href="{{ url_for('student_new') }}">Add a student →</a>{% endif %}
+</details>
+
+<details class="how">
+  <summary>🩸 Fill in blood groups for a whole class</summary>
+  <ol>
+    <li>Open <b>Home</b> and press <b>Fill blood groups</b> (or go to Students and press <b>🩸 Fill blood groups for a whole class</b>).</li>
+    <li>Click a class at the top. The number beside it, like “13 left”, is how many blood groups are still empty.</li>
+    <li>Choose each student's blood group from the list. Leave <b>Not known</b> if you don't know it.</li>
+    <li>Press <b>Save this class</b>. Then click the next class.</li>
+  </ol>
+  <a class="btn ghost" href="{{ url_for('blood_groups') }}">Fill blood groups →</a>
+</details>
+
+<details class="how">
+  <summary>🏫 Fill in the college details</summary>
+  <ol>
+    <li>Click <b>🏫 College details</b> in the menu.</li>
+    <li>Fill every box marked <span class="req">needed</span>: principal, programme officer, number of boys and girls in the whole college, number of NSS units, the notice-board date, and the college code.</li>
+    <li>Press <b>Save</b>. The page tells you if anything is still missing.</li>
+  </ol>
+  <p class="tip">These are printed above the signatures on both forms. Leave “College File No” empty: it is written by hand.</p>
+  <a class="btn ghost" href="{{ url_for('settings') }}">Open college details →</a>
+</details>
+
+<details class="how">
+  <summary>🖨️ Print or save the Proformas as PDF</summary>
+  <ol>
+    <li>Click <b>🖨️ Print forms</b> in the menu.</li>
+    <li>Click <b>Proforma III</b>. It opens in a new tab.</li>
+    <li>Press <b>Print / Save as PDF</b> at the top. In the print window choose <b>Landscape</b>, and as the printer choose <b>Save as PDF</b>.</li>
+    <li>Do the same for <b>Proforma IV</b>. All classes come out together, one page per class. You can also print a single class.</li>
+  </ol>
+  <p class="tip">Check the numbers before submitting: the Proforma III total should equal the number of volunteers on the Home page.</p>
+  <a class="btn ghost" href="{{ url_for('print_hub') }}">Open Print forms →</a>
+</details>
+
+<details class="how">
+  <summary>📊 Get a list or a count (Reports)</summary>
+  <ol>
+    <li>Click <b>📊 Reports</b>.</li>
+    <li>Click any report, for example “Missing blood group” or “Volunteers per branch and gender”. The result shows straight away.</li>
+    <li>Press <b>Download as spreadsheet</b> to open it in Excel.</li>
+  </ol>
+  <p class="tip">Reports marked ✏️ change data, so they never run on a click. If you know SQL you can write your own question in the box at the bottom and save it as a report for everyone.</p>
+  <a class="btn ghost" href="{{ url_for('sql_console') }}">Open Reports →</a>
+</details>
+
+{% if can('admin') %}
+<h2>For admins</h2>
+<details class="how">
+  <summary>👥 Give a committee member a login</summary>
+  <ol>
+    <li>Click <b>🔧 Admin</b>, then <b>People who can log in</b>.</li>
+    <li>Under <b>Add a user</b> fill in a username, their name, their unit, a role and a password (8 or more characters), then press <b>Add user</b>.</li>
+    <li>Tell them the password in person, and ask them to change it after their first login (their name at the top right, then <b>Change password</b>).</li>
+  </ol>
+  <p class="tip">Roles: <b>viewer</b> can look and run reports. <b>editor</b> can also change students and college details. <b>admin</b> can do everything, including logins and backups.</p>
+  <a class="btn ghost" href="{{ url_for('users') }}">Open users →</a>
+</details>
+<details class="how">
+  <summary>💾 Back up the data</summary>
+  <ol>
+    <li>Click <b>🔧 Admin</b>, then <b>Import &amp; backup</b>.</li>
+    <li>Press <b>Download database backup</b> and keep the file somewhere private. It contains every student's details.</li>
+  </ol>
+  <p class="tip">Do this before big changes, and every few weeks. The same page can restore a backup.</p>
+  <a class="btn ghost" href="{{ url_for('import_list') }}">Open Import &amp; backup →</a>
+</details>
+<details class="how">
+  <summary>📥 Start a new year (import a volunteer list)</summary>
+  <ol>
+    <li>Go to <b>Import &amp; backup</b> and choose the new volunteer list (.xlsx).</li>
+    <li>Type the academic year, like <b>2027-2028</b>, and press <b>Import</b>.</li>
+    <li>The new year appears in the year box at the top. The old year stays safe in the database.</li>
+    <li>Then work through the 4 steps on Home again.</li>
+  </ol>
+</details>
+<details class="how">
+  <summary>🕘 See who changed what</summary>
+  <p style="margin-top:0">Click <b>🔧 Admin</b>, then <b>Activity log</b>. Every change and every question asked in Reports is listed with the person's name and the time.</p>
+  <a class="btn ghost" href="{{ url_for('audit_page') }}">Open Activity log →</a>
+</details>
+{% endif %}
+
+<h2>Who can do what</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th></th><th>viewer</th><th>editor</th><th>admin</th></tr></thead>
+  <tbody>
+    <tr><td>Look at students, print forms, run reports</td><td>✓</td><td>✓</td><td>✓</td></tr>
+    <tr><td>Correct or add students, fill blood groups, college details</td><td></td><td>✓</td><td>✓</td></tr>
+    <tr><td>Add logins, import lists, backups, activity log</td><td></td><td></td><td>✓</td></tr>
+  </tbody>
+</table></div>
+<p class="muted">You are logged in as <b>{{ user.username }}</b> ({{ user.role }}).</p>
+
+<h2>If something looks wrong</h2>
+<details class="how">
+  <summary>A student is missing from a class</summary>
+  <p style="margin-top:0">Search for them on the Students page. If they are there, check their <b>Year</b> and <b>Branch</b>: the class is made from those two. If they are not there, an editor can add them.</p>
+</details>
+<details class="how">
+  <summary>The numbers on Proforma III look wrong</summary>
+  <p style="margin-top:0">The counts come from each student's <b>Category</b>. Ask an admin to check <b>Admin → Category rules</b>, which says how Open, OBC, NT-B, EBC and so on are counted. Then check the <b>⚠ Needs fixing</b> list.</p>
+</details>
+<details class="how">
+  <summary>I can't change something, or a button is missing</summary>
+  <p style="margin-top:0">Your login is probably a <b>viewer</b>. Ask an admin to make you an <b>editor</b>.</p>
+</details>
+<details class="how">
+  <summary>I forgot my password</summary>
+  <p style="margin-top:0">Ask an admin to set a new one on <b>Admin → People who can log in</b>.</p>
+</details>
+
+<style>
+  details.how { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .15rem 1rem; margin-bottom: .6rem; }
+  details.how[open] { padding-bottom: .9rem; border-color: #b9c9e0; }
+  details.how > summary { cursor: pointer; font-weight: 600; font-size: 1.05rem; padding: .6rem 0; }
+  details.how ol { padding-left: 1.3rem; line-height: 1.7; margin: .2rem 0 .6rem; }
+  .tip { background: var(--warn-soft); border-radius: 8px; padding: .5rem .8rem; margin: .4rem 0 .8rem; }
+</style>
+{% endblock %}
