@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block help %}<b>What to do here:</b> type part of a name, phone number or email and press Search. Click a student to see or correct their details. Use <b>⚠ Needs fixing</b> to see only records with mistakes.{% endblock %}
 {% block body %}
 <h1>Students</h1>
 <p class="sub">Click a name to see or change that student's details.</p>
@@ -16,6 +17,7 @@
   <a class="chip {{ 'on' if not (fix or nobg) }}" href="{{ url_for('students', **{'class': cls, 'q': q}) }}">Everyone</a>
   <a class="chip {{ 'on' if fix }}" href="{{ url_for('students', fix=1, **{'class': cls}) }}">⚠ Needs fixing</a>
   <a class="chip {{ 'on' if nobg }}" href="{{ url_for('students', nobg=1, **{'class': cls}) }}">No blood group</a>
+  <a class="chip" href="{{ url_for('blood_groups') }}">🩸 Fill blood groups for a whole class</a>
   <span style="flex:1"></span>
   {% if can('editor') %}<a class="btn" href="{{ url_for('student_new') }}">+ Add a student</a>{% endif %}
 </div>

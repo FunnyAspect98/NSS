@@ -85,3 +85,31 @@ table.list tbody tr { cursor: pointer; }
 .form label.wide { display: grid; } .hint { font-size: .78rem; color: #8a96a5; }
 .btn.big { font-size: 1.05rem; padding: .65rem 1.4rem; }
 .danger-zone { margin-top: 2rem; display: flex; gap: .8rem; align-items: center; }
+
+/* guided layout */
+.help { background: #eaf2fd; border-left: 4px solid var(--brand); border-radius: 8px; padding: .75rem 1rem; margin-bottom: 1.1rem; line-height: 1.55; }
+h2.big { font-size: 1.25rem; margin-top: 1.6rem; }
+ol.steps { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; gap: .7rem; }
+ol.steps li { display: flex; align-items: center; gap: 1rem; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1.1rem; flex-wrap: wrap; }
+ol.steps .num { flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--brand-soft); color: var(--brand); font-size: 1.05rem; }
+ol.steps li.done .num { background: var(--ok); color: #fff; }
+ol.steps li.done { background: #fbfdfb; }
+ol.steps .txt { flex: 1; display: grid; gap: .15rem; min-width: 240px; }
+ol.steps .txt b { font-size: 1.08rem; }
+ol.steps small { color: var(--muted); }
+.status { font-size: .88rem; font-weight: 600; }
+.status.good { color: var(--ok); } .status.pending { color: #b06000; }
+.req { font-size: .7rem; font-weight: 700; color: #b06000; background: var(--warn-soft); border-radius: 4px; padding: 0 .35rem; margin-left: .2rem; }
+label.missing input { border-color: #e0a000; background: #fffbea; }
+table.bg { width: auto; min-width: 60%; } table.bg td { padding: .35rem .7rem; } table.bg tr.empty td:nth-child(2) { color: #8a5a00; }
+.chip .cnt { font-size: .75rem; background: var(--warn-soft); color: #8a5a00; border-radius: 99px; padding: 0 .4rem; margin-left: .2rem; }
+.chip.on .cnt { background: rgba(255,255,255,.25); color: #fff; }
+header.top nav a { white-space: nowrap; }
+@media (max-width: 700px) { ol.steps .btn { width: 100%; text-align: center; } }
+
+/* header: brand + account on the first line, menu on its own line underneath */
+header.top .wrap { flex-wrap: wrap; row-gap: .2rem; }
+header.top .brand { margin-right: auto; }
+header.top nav { order: 5; flex: 1 1 100%; flex-wrap: wrap; margin: 0 -.65rem; }
+header.top nav a { font-size: .97rem; }
+.lbl { color: var(--ink); font-weight: 600; font-size: .9rem; }

@@ -1,15 +1,30 @@
 {% extends "base.html" %}
+{% block help %}<b>What is this page?</b> These details are printed on Proforma III and IV (headers and signature lines). Fill everything marked <span class="req">needed</span>, then press <b>Save</b>.{% endblock %}
 {% block body %}
+<p><a href="{{ url_for('dashboard') }}">← Back to home</a></p>
 <h1>College details · {{ year }}</h1>
-<p class="sub">These appear in the headers and signature lines of Proforma III and IV.</p>
-<form method="post" class="card">
+{% if missing %}<div class="flash error">Still missing: {{ missing|join(', ') }}</div>{% else %}<div class="flash ok">✓ Everything the forms need is filled in.</div>{% endif %}
+
+<form method="post" class="card form">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <div style="display:grid;gap:.9rem 1.25rem;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
-  {% for col, label, typ in fields %}
-    <label>{{ label }}
-      <input type="{{ typ }}" name="{{ col }}" value="{{ row[col] if row[col] is not none else '' }}" {% if typ == 'number' %}min="0"{% endif %}></label>
+  <fieldset {{ 'disabled' if not can('editor') }}>
+  {% for section, fields in sections.items() %}
+    {% if section.startswith('Advanced') %}<details class="more"><summary>{{ section }}</summary>{% else %}<h2>{{ section }}</h2>{% endif %}
+    <div class="row">
+    {% for col, label, typ, hint, needed, _ in fields %}
+      {% set empty = row[col] is none or (row[col]|string|trim) in ('', 'XXX') %}
+      <label class="{{ 'missing' if needed and empty }}" style="min-width:260px;flex:1">
+        <span class="lbl">{{ label }}{% if needed %} <span class="req">needed</span>{% endif %}</span>
+        <span class="hint">{{ hint }}</span>
+        <input type="{{ typ }}" name="{{ col }}" value="{{ row[col] if row[col] is not none else '' }}" {% if typ == 'number' %}min="0"{% endif %}>
+      </label>
+    {% endfor %}
+    </div>
+    {% if section.startswith('Advanced') %}</details>{% endif %}
   {% endfor %}
+  </fieldset>
+  <div class="actions" style="margin-top:1.2rem">
+    {% if can('editor') %}<button class="btn big">Save</button>{% else %}<span class="muted">You can look but not change these. Ask an admin for editor access.</span>{% endif %}
   </div>
-  <div class="actions" style="margin-top:1.1rem">{% if can('editor') %}<button class="btn">Save</button>{% else %}<span class="muted">Viewers can't change these.</span>{% endif %}</div>
 </form>
 {% endblock %}

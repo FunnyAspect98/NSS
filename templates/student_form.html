@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block help %}{% if can('editor') %}<b>What to do here:</b> correct anything that is wrong, then press <b>Save changes</b> at the bottom. Fields left empty are shown as blank on the forms.{% else %}You can see this student's details. Only editors can change them.{% endif %}{% endblock %}
 {% block body %}
 <p><a href="{{ url_for('students') }}">← Back to students</a></p>
 <h1>{{ 'Add a student' if new else s.name }}</h1>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block help %}<b>What to do here:</b> pick a class, choose each student's blood group from the list, then press <b>Save this class</b> at the bottom. Leave it as “Not known” if you don't know it yet.{% endblock %}
+{% block body %}
+<p><a href="{{ url_for('dashboard') }}">← Back to home</a></p>
+<h1>Fill blood groups</h1>
+
+<div class="chips">
+  {% for c in classes %}
+    <a class="chip {{ 'on' if c == cls }}" href="{{ url_for('blood_groups', **{'class': c}) }}">{{ c }}
+      {% if left[c] %}<span class="cnt">{{ left[c] }} left</span>{% else %} ✓{% endif %}</a>
+  {% endfor %}
+</div>
+
+<form method="post" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="class" value="{{ cls }}">
+  <h2 style="margin-top:0">{{ cls }} · {{ rows|length }} student{{ 's' if rows|length != 1 }}</h2>
+  <fieldset {{ 'disabled' if not can('editor') }} style="border:0;padding:0;margin:0">
+  <table class="bg">
+    <tbody>{% for r in rows %}
+      <tr class="{{ 'empty' if not r.blood_group }}"><td>{{ loop.index }}.</td><td><b>{{ r.name }}</b></td>
+        <td><select name="bg__{{ r.id }}">
+          <option value="">Not known</option>
+          {% for b in blood_groups %}<option {{ 'selected' if b == r.blood_group }}>{{ b }}</option>{% endfor %}
+        </select></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </fieldset>
+  <div class="actions" style="margin-top:1rem">
+    {% if can('editor') %}<button class="btn big">Save this class</button>
+    {% else %}<span class="muted">You can look but not change. Ask an admin for editor access.</span>{% endif %}
+  </div>
+</form>
+{% endblock %}

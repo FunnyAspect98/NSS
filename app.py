@@ -46,16 +46,21 @@ YEAR_LABEL = {"FY": "F.Y.", "SY": "S.Y.", "TY": "T.Y.", "LY": "L.Y."}
 BRANCH_LABEL = {"COMP": "Comp. Engg.", "IT": "I.T.", "AI&DS": "AI & DS", "EXTC": "EXTC"}
 BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"]
 CASTES = ["SC", "ST", "OBC", "MIN", "GEN"]
-SETTING_FIELDS = [  # (column, label, input type)
-    ("college_name", "College name", "text"), ("college_file_no", "College File No (leave blank)", "text"),
-    ("vec_prefix", "VEC prefix (state + district)", "text"), ("college_code", "College code (in VEC No)", "text"),
-    ("notice_board_date", "Enrolment list displayed on notice board", "date"),
-    ("principal", "Principal", "text"), ("programme_officer", "NSS Programme Officer", "text"),
-    ("programme_officer_2", "Programme Officer 2", "text"), ("programme_officer_3", "Programme Officer 3", "text"),
-    ("female_symbol", "Female shown in M/F column as", "text"),
-    ("total_male", "Total students in college - male", "number"),
-    ("total_female", "Total students in college - female", "number"),
-    ("nss_units", "No. of NSS units allocated", "number"), ("place", "Place", "text"),
+SETTING_FIELDS = [  # (column, label, input type, hint, needed on the forms, section)
+    ("college_name", "College name", "text", "Full official name", True, "College"),
+    ("principal", "Principal's name", "text", "Printed above “Principal” on the forms", True, "College"),
+    ("programme_officer", "NSS Programme Officer", "text", "Printed above “NSS Programme Officer”", True, "College"),
+    ("programme_officer_2", "Second Programme Officer", "text", "Only if you have one", False, "College"),
+    ("programme_officer_3", "Third Programme Officer", "text", "Only if you have 3 units", False, "College"),
+    ("place", "Place", "text", "e.g. Mumbai", True, "College"),
+    ("total_male", "Boys in the whole college", "number", "All degree students, not only NSS", True, "Numbers for Proforma III"),
+    ("total_female", "Girls in the whole college", "number", "All degree students, not only NSS", True, "Numbers for Proforma III"),
+    ("nss_units", "Number of NSS units", "number", "Given by the University, usually 1", True, "Numbers for Proforma III"),
+    ("notice_board_date", "Date the list was put on the notice board", "date", "Printed on both forms", True, "Numbers for Proforma III"),
+    ("college_code", "College code", "text", "From the University, e.g. A06. Used in every VEC number", True, "Advanced (rarely changed)"),
+    ("vec_prefix", "VEC number start", "text", "Usually MH 09", True, "Advanced (rarely changed)"),
+    ("college_file_no", "College File No", "text", "Leave empty - it is written by hand", False, "Advanced (rarely changed)"),
+    ("female_symbol", "Female shown in M/F column as", "text", "F", True, "Advanced (rarely changed)"),
 ]
 STUDENT_FIELDS = ["year_of_study", "branch", "name", "gender", "source_category", "dob", "mobile", "email",
                   "blood_group", "my_bharat", "yoj"]
@@ -90,6 +95,7 @@ def current_year():
 
 
 # ---------------------------------------------------------------- security
+ASSET_VERSION = int(os.path.getmtime(os.path.join(HERE, "static", "style.css")))  # new CSS -> new URL -> no stale cache
 ROLE_RANK = {"viewer": 1, "editor": 2, "admin": 3}
 OPEN_ENDPOINTS = {"login", "static", "health"}
 
@@ -160,7 +166,7 @@ def forbidden(_e):
 @app.context_processor
 def inject():
     u = me() if session.get("uid") else None
-    return dict(csrf=session.get("csrf", ""), user=u, can=can,
+    return dict(csrf=session.get("csrf", ""), user=u, can=can, asset_v=ASSET_VERSION,
                 years=years() if u else [], year=current_year() if u else None)
 
 
@@ -218,7 +224,64 @@ def dashboard():
     problems = db().execute("SELECT * FROM v_data_problems WHERE academic_year=?", (y,)).fetchall()
     missing_bg = db().execute("SELECT COUNT(*) FROM students WHERE academic_year=? AND blood_group IS NULL",
                               (y,)).fetchone()[0]
-    return render_template("dashboard.html", p3=p3, tot=tot, problems=problems, missing_bg=missing_bg)
+    ys = db().execute("SELECT * FROM year_settings WHERE academic_year=?", (y,)).fetchone()
+    missing = missing_settings(ys)
+    steps = [
+        dict(title="Check the college details", done=not missing,
+             status="All filled in" if not missing else f"{len(missing)} missing: " + ", ".join(missing[:3]) + ("…" if len(missing) > 3 else ""),
+             why="Principal, programme officer, college totals and dates are printed on the forms.",
+             link=url_for("settings"), button="Open college details"),
+        dict(title="Fix student records with mistakes", done=not problems,
+             status="Nothing to fix" if not problems else f"{len(problems)} to fix",
+             why="Wrong email, impossible date of birth, or a name not written as SURNAME FIRST FATHER MOTHER.",
+             link=url_for("students", fix=1), button="Show records to fix"),
+        dict(title="Fill in blood groups", done=not missing_bg,
+             status="All filled in" if not missing_bg else f"{missing_bg} of {tot['total']} missing",
+             why="The Proforma IV list has a blood group column. You can fill a whole class on one page.",
+             link=url_for("blood_groups"), button="Fill blood groups"),
+        dict(title="Print Proforma III and IV", done=False, status="When the steps above are done",
+             why="Open each form and choose Print → Save as PDF (Landscape). That PDF is what you submit.",
+             link=url_for("print_hub"), button="Go to print forms"),
+    ]
+    return render_template("dashboard.html", p3=p3, tot=tot, problems=problems, missing_bg=missing_bg, steps=steps)
+
+
+def missing_settings(row):
+    """Labels of college details that the forms need but are empty or still a placeholder."""
+    out = []
+    for col, label, _t, _h, needed, _sec in SETTING_FIELDS:
+        v = row[col] if row else None
+        if needed and (v is None or str(v).strip() in ("", "XXX")):
+            out.append(label)
+    return out
+
+
+@app.route("/students/blood-groups", methods=["GET", "POST"])
+@need_year
+def blood_groups():
+    y = current_year()
+    if request.method == "POST":
+        if not can("editor"):
+            abort(403)
+        changed = 0
+        with db():
+            for key, val in request.form.items():
+                if key.startswith("bg__") and key[4:].isdigit():
+                    val = val if val in BLOOD_GROUPS else None
+                    cur = db().execute("UPDATE students SET blood_group=? WHERE id=? AND academic_year=? AND blood_group IS NOT ?",
+                                       (val, int(key[4:]), y, val))
+                    changed += cur.rowcount
+        audit("fill blood groups", f"{y}: {changed} changed ({request.form.get('class', 'all classes')})")
+        flash(f"Saved. {changed} blood group{'s' if changed != 1 else ''} updated.", "ok")
+        return redirect(url_for("blood_groups", **{"class": request.form.get("class", "")}))
+    classes = [r["class"] for r in db().execute(
+        "SELECT class FROM v_students WHERE academic_year=? GROUP BY class ORDER BY MIN(year_order), MIN(branch_order)", (y,))]
+    cls = request.args.get("class") or (classes[0] if classes else "")
+    rows = db().execute("SELECT id, name, blood_group FROM v_students WHERE academic_year=? AND class=? ORDER BY upper(name)",
+                        (y, cls)).fetchall()
+    left = {r["class"]: r["n"] for r in db().execute(
+        "SELECT class, SUM(blood_group IS NULL) AS n FROM v_students WHERE academic_year=? GROUP BY class", (y,))}
+    return render_template("blood_groups.html", rows=rows, classes=classes, cls=cls, left=left, blood_groups=BLOOD_GROUPS)
 
 
 @app.get("/students")
@@ -322,7 +385,7 @@ def settings():
         if not can("editor"):
             abort(403)
         vals = {}
-        for col, _label, typ in SETTING_FIELDS:
+        for col, _label, typ, *_ in SETTING_FIELDS:
             v = request.form.get(col, "").strip()
             vals[col] = (int(v) if v.isdigit() else None) if typ == "number" else (v or None if typ == "date" else v)
         try:
@@ -330,12 +393,15 @@ def settings():
                 db().execute(f"UPDATE year_settings SET {', '.join(c + '=?' for c in vals)} WHERE academic_year=?",
                              list(vals.values()) + [y])
             audit("edit settings", f"{y}: {vals}")
-            flash("Settings saved.", "ok")
+            flash("College details saved.", "ok")
         except sqlite3.IntegrityError as e:
             flash(f"Not saved: {e}", "error")
         return redirect(url_for("settings"))
     row = db().execute("SELECT * FROM year_settings WHERE academic_year=?", (y,)).fetchone()
-    return render_template("settings.html", row=row, fields=SETTING_FIELDS)
+    sections = {}
+    for f in SETTING_FIELDS:
+        sections.setdefault(f[5], []).append(f)
+    return render_template("settings.html", row=row, sections=sections, missing=missing_settings(row))
 
 
 @app.route("/categories", methods=["GET", "POST"])

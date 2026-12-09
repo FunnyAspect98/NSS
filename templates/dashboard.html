@@ -1,35 +1,41 @@
 {% extends "base.html" %}
 {% block body %}
-<h1>Hello{% if user.full_name %}, {{ user.full_name.split()[0] }}{% endif %}</h1>
-<p class="sub">NSS volunteers for {{ year }}. What would you like to do?</p>
+<h1>Hello{% if user.full_name %}, {{ user.full_name.split()[0] }}{% endif %} 👋</h1>
+<p class="sub">This site keeps the list of NSS volunteers for {{ year }} and makes the University forms (Proforma III and IV) from it.</p>
 
 <div class="stats">
   <div><b>{{ tot.total }}</b> volunteers</div>
-  <div><b>{{ tot.m_total }}</b> male</div>
-  <div><b>{{ tot.f_total }}</b> female</div>
+  <div><b>{{ tot.m_total }}</b> boys</div>
+  <div><b>{{ tot.f_total }}</b> girls</div>
 </div>
 
-{% if problems or missing_bg %}
-<div class="todo">
-  <h2>To do before submitting</h2>
-  <ul>
-    {% if problems %}<li><a href="{{ url_for('students', fix=1) }}"><b>{{ problems|length }}</b> student record{{ 's' if problems|length != 1 }} need{{ 's' if problems|length == 1 }} fixing</a> (wrong email, date of birth or name order)</li>{% endif %}
-    {% if missing_bg %}<li><a href="{{ url_for('students', nobg=1) }}"><b>{{ missing_bg }}</b> student{{ 's' if missing_bg != 1 }} without a blood group</a></li>{% endif %}
-  </ul>
-</div>
-{% endif %}
+<h2 class="big">Steps to submit your Proformas</h2>
+<p class="muted" style="margin-top:-.3rem">Do these in order. A green tick means that step is finished.</p>
+<ol class="steps">
+{% for s in steps %}
+  <li class="{{ 'done' if s.done }}">
+    <span class="num">{{ '✓' if s.done else loop.index }}</span>
+    <div class="txt">
+      <b>{{ s.title }}</b>
+      <span class="status {{ 'good' if s.done else 'pending' }}">{{ s.status }}</span>
+      <small>{{ s.why }}</small>
+    </div>
+    <a class="btn {{ 'ghost' if s.done }}" href="{{ s.link }}">{{ s.button }} →</a>
+  </li>
+{% endfor %}
+</ol>
 
+<h2 class="big">Other things you can do</h2>
 <div class="tiles">
-  <a class="tile" href="{{ url_for('students') }}"><span class="ic">🔍</span><b>Find a student</b><small>Search by name, phone or email, and edit their details</small></a>
-  {% if can('editor') %}<a class="tile" href="{{ url_for('student_new') }}"><span class="ic">➕</span><b>Add a student</b><small>Someone who joined NSS late</small></a>{% endif %}
-  <a class="tile" href="{{ url_for('print_hub') }}"><span class="ic">🖨️</span><b>Print Proforma III &amp; IV</b><small>The University forms, ready to print or save as PDF</small></a>
-  <a class="tile" href="{{ url_for('sql_console') }}"><span class="ic">📊</span><b>Reports</b><small>Ready-made lists and counts in one click</small></a>
+  <a class="tile" href="{{ url_for('students') }}"><span class="ic">🔍</span><b>Find a student</b><small>Look up anyone's phone, email or class, and correct their details</small></a>
+  {% if can('editor') %}<a class="tile" href="{{ url_for('student_new') }}"><span class="ic">➕</span><b>Add a new volunteer</b><small>Someone who joined NSS after the list was made</small></a>{% endif %}
+  <a class="tile" href="{{ url_for('sql_console') }}"><span class="ic">📊</span><b>Reports</b><small>Ready-made lists, e.g. volunteers per branch. Download as a spreadsheet</small></a>
 </div>
 
 <details class="more">
   <summary>Volunteers in each class</summary>
   <div class="table-wrap"><table>
-    <thead><tr><th>Class</th><th class="num">Male</th><th class="num">Female</th><th class="num">Total</th></tr></thead>
+    <thead><tr><th>Class</th><th class="num">Boys</th><th class="num">Girls</th><th class="num">Total</th></tr></thead>
     <tbody>
     {% for r in p3 %}
       <tr><td><a href="{{ url_for('students', **{'class': r['class']}) }}">{{ r['class'] }}</a></td>

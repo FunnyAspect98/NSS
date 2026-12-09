@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}NSS Volunteers{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_v) }}">
 </head>
 <body>
 {% if user %}
@@ -12,12 +12,12 @@
 <header class="top"><div class="wrap">
   <a class="brand" href="{{ url_for('dashboard') }}">NSS Volunteers</a>
   <nav>
-    <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ep == 'dashboard' }}">Home</a>
-    <a href="{{ url_for('students') }}" class="{{ 'on' if ep.startswith('student') }}">Students</a>
-    <a href="{{ url_for('print_hub') }}" class="{{ 'on' if ep == 'print_hub' }}">Print forms</a>
-    <a href="{{ url_for('sql_console') }}" class="{{ 'on' if ep == 'sql_console' }}">Reports</a>
-    <a href="{{ url_for('settings') }}" class="{{ 'on' if ep in ('settings', 'categories') }}">Settings</a>
-    {% if can('admin') %}<a href="{{ url_for('admin_hub') }}" class="{{ 'on' if ep in ('admin_hub', 'users', 'audit_page', 'import_list') }}">Admin</a>{% endif %}
+    <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ep == 'dashboard' }}">🏠 Home</a>
+    <a href="{{ url_for('students') }}" class="{{ 'on' if ep.startswith('student') or ep == 'blood_groups' }}">👥 Students</a>
+    <a href="{{ url_for('print_hub') }}" class="{{ 'on' if ep == 'print_hub' }}">🖨️ Print forms</a>
+    <a href="{{ url_for('sql_console') }}" class="{{ 'on' if ep == 'sql_console' }}">📊 Reports</a>
+    <a href="{{ url_for('settings') }}" class="{{ 'on' if ep == 'settings' }}">🏫 College details</a>
+    {% if can('admin') %}<a href="{{ url_for('admin_hub') }}" class="{{ 'on' if ep in ('admin_hub', 'users', 'audit_page', 'import_list', 'categories') }}">🔧 Admin</a>{% endif %}
   </nav>
   {% if years|length > 1 %}
   <form method="post" action="{{ url_for('switch_year') }}">
@@ -34,6 +34,7 @@
 </div></header>
 {% endif %}
 <main>
+  {% if self.help()|trim %}<div class="help">💡 {% block help %}{% endblock %}</div>{% endif %}
   {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
   {% block body %}{% endblock %}
 </main>
